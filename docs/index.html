@@ -79,6 +79,14 @@ h1 em{font:italic 300 1em/.86 var(--serif);letter-spacing:-.02em;color:var(--act
 .intro .aside{display:grid;gap:24px;padding-bottom:12px}
 .intro p{margin:0;font-size:var(--t-l);line-height:1.35;letter-spacing:-.01em;max-width:30ch}
 
+/* dunk-bkt */
+.shot{margin:clamp(40px,6vw,88px) 0 0;border-top:1px solid var(--hair);padding-top:12px}
+.shot .scroll{overflow-x:auto;margin-top:16px}
+.shot img{display:block;width:100%;height:auto}
+.shot figcaption{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+:root[data-theme=dark] .shot img{filter:brightness(.92)}
+@media (prefers-color-scheme:dark){:root:not([data-theme]) .shot img{filter:brightness(.92)}}
+
 /* ---------- sections ---------- */
 section{padding:clamp(64px,9vw,136px) 0;border-top:1px solid var(--hair)}
 .sh{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.2fr);gap:clamp(20px,4vw,64px);margin-bottom:clamp(28px,4vw,56px);align-items:baseline}
@@ -137,6 +145,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 @media (max-width:760px){
   .intro,.sh,.body{grid-template-columns:1fr}
   .bar .home{display:none}
+  .shot img{min-width:760px}
   table{font-size:14px}
   .stack thead{display:none}
   .stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--hair)}
@@ -174,6 +183,13 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
       <div class="meta">macOS · Linux<br>Prebuilt bottles: Apple Silicon, x86_64 Linux</div>
     </div>
   </div>
+  <!-- dunk-bkt -->
+  <figure class="shot">
+    <figcaption><span class="label">The All view</span><span class="meta">Packages left, details right, Brew output below</span></figcaption>
+    <div class="scroll" tabindex="0" role="region" aria-label="Screenshot of dunk, scrollable">
+      <img src="dunk-tui.png" width="1800" height="978" alt="dunk running in a macOS terminal. A list of Homebrew packages, each marked as a formula, sits beside a package details pane, above an empty Brew output pane and a line of key hints.">
+    </div>
+  </figure>
 </div>
 
 <section id="install" class="reveal">
