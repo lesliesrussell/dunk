@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<!-- dunk-m12 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dunk — a terminal UI for Homebrew</title>
+<meta name="description" content="A Mason-inspired Rust terminal UI for Homebrew. Browse formulae and casks in one list, then install, upgrade or remove with a confirmed command.">
+<meta property="og:title" content="dunk — a terminal UI for Homebrew">
+<meta property="og:description" content="Browse formulae and casks in one list. Install, upgrade or remove with a confirmed command.">
+<meta property="og:type" content="website">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23c2361f'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:ital,wght@0,400..700;1,400..700&family=Fraunces:ital,opsz,wght@1,9..144,300..600&display=swap" rel="stylesheet">
+<script>try{var t=localStorage.getItem('dunk-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<style>
+/* ============================================================
+   House style, Bible No. 00. Four pigments, everything else mixed.
+   ============================================================ */
+html{overflow-x:clip}
+:root{
+  color-scheme:light dark;
+  --ochre:#c8963e; --vermilion:#c2361f; --black:#1e1b18; --white:#f6f1e7;
+  --ground:light-dark(var(--white),var(--black));
+  --ink:light-dark(var(--black),var(--white));
+  --muted:color-mix(in oklab,var(--ink) 64%,var(--ground));
+  --hair:color-mix(in oklab,var(--ink) 16%,var(--ground));
+  --wash:color-mix(in oklab,var(--ochre) 12%,var(--ground));
+  --action:light-dark(var(--vermilion),#e0614a);
+  --action-hover:color-mix(in oklab,var(--action) 82%,var(--ink));
+  --on-action:light-dark(var(--white),var(--black));
+  --sans:"Familjen Grotesk","Helvetica Neue",Arial,sans-serif;
+  --serif:"Fraunces",Georgia,serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --t-xs:clamp(12px,.72rem + .1vw,13px);
+  --t-s:clamp(15px,.9rem + .1vw,16px);
+  --t-m:clamp(17px,1rem + .2vw,19px);
+  --t-l:clamp(22px,1.2rem + .9vw,30px);
+  --t-xl:clamp(34px,1.6rem + 3vw,64px);
+  --t-xxl:clamp(56px,2rem + 9vw,168px);
+  --ease:cubic-bezier(.2,.7,.2,1);
+  --fast:160ms; --slow:420ms;
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--ground);color:var(--ink);font:400 var(--t-m)/1.6 var(--sans);font-optical-sizing:auto;-webkit-font-smoothing:antialiased;overflow-x:clip;transition:background-color var(--slow) var(--ease),color var(--slow) var(--ease)}
+::selection{background:color-mix(in oklab,var(--ochre) 45%,var(--ground))}
+a{color:inherit;text-decoration:underline;text-decoration-color:var(--action);text-decoration-thickness:2px;text-underline-offset:.22em;transition:text-decoration-color var(--fast) var(--ease),color var(--fast) var(--ease)}
+a:hover{color:var(--action)}
+:focus-visible{outline:2px solid var(--action);outline-offset:4px}
+.label{font:600 var(--t-xs)/1.2 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.meta{font:var(--t-xs)/1.4 var(--mono);color:var(--muted)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+.skip{position:absolute;left:-999px;top:8px;background:var(--ink);color:var(--ground);padding:10px 14px;z-index:20}
+.skip:focus{left:8px}
+
+/* ---------- top bar ---------- */
+.bar{position:sticky;top:0;z-index:10;background:color-mix(in oklab,var(--ground) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--hair)}
+.bar .wrap{display:flex;align-items:center;gap:20px;min-height:56px}
+.bar .home{font:700 var(--t-s)/1 var(--sans);text-decoration:none;letter-spacing:-.01em}
+.bar .home span{color:var(--action)}
+.bar nav{display:flex;gap:2px;overflow-x:auto;flex:1;scrollbar-width:none}
+.bar nav a{flex:none;text-decoration:none;font:500 var(--t-s)/1 var(--sans);color:var(--muted);padding:10px 10px}
+.bar nav a:hover,.bar nav a[aria-current]{color:var(--ink)}
+.theme{display:flex;border:1px solid var(--hair);flex:none}
+.theme button{font:600 var(--t-xs)/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;background:none;color:var(--muted);border:0;padding:9px 10px;cursor:pointer;transition:background-color var(--fast) var(--ease),color var(--fast) var(--ease)}
+.theme button[aria-pressed=true]{background:var(--ink);color:var(--ground)}
+
+/* ---------- hero ---------- */
+.hero{padding-block:clamp(48px,8vw,120px) clamp(48px,7vw,96px)}
+.hero .label{display:block;margin-bottom:20px}
+h1{font:700 var(--t-xxl)/.86 var(--sans);letter-spacing:-.045em;margin:0}
+h1 em{font:italic 300 1em/.86 var(--serif);letter-spacing:-.02em;color:var(--action)}
+.intro{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(24px,5vw,80px);align-items:end}
+.intro .aside{display:grid;gap:24px;padding-bottom:12px}
+.intro p{margin:0;font-size:var(--t-l);line-height:1.35;letter-spacing:-.01em;max-width:30ch}
+
+/* ---------- sections ---------- */
+section{padding:clamp(64px,9vw,136px) 0;border-top:1px solid var(--hair)}
+.sh{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.2fr);gap:clamp(20px,4vw,64px);margin-bottom:clamp(28px,4vw,56px);align-items:baseline}
+.sh .num{font:italic 300 var(--t-xl)/1 var(--serif);color:var(--ochre)}
+h2{font:700 var(--t-xl)/.98 var(--sans);letter-spacing:-.035em;margin:0;max-width:16ch}
+h3{font:600 var(--t-l)/1.15 var(--sans);letter-spacing:-.02em;margin:0 0 10px}
+.body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.2fr);gap:clamp(20px,4vw,64px)}
+.body > .side{color:var(--muted);font-size:var(--t-s)}
+.prose{max-width:62ch}
+.prose p{margin:0 0 1em}
+code{font:.86em var(--mono);background:var(--wash);padding:1px 5px}
+pre{font:13.5px/1.6 var(--mono);background:color-mix(in oklab,var(--ink) 94%,var(--ground));color:var(--ground);padding:24px;overflow-x:auto;margin:0}
+pre code{background:none;padding:0;font-size:inherit}
+.block{margin-bottom:40px}
+.block:last-child{margin-bottom:0}
+.block .cap{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:10px;flex-wrap:wrap}
+.copy{font:600 var(--t-xs)/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;background:none;color:var(--ink);border:1px solid var(--hair);padding:10px 14px;cursor:pointer;transition:border-color var(--fast) var(--ease)}
+.copy:hover{border-color:var(--ink)}
+
+/* ---------- buttons ---------- */
+.btns{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.btn{font:600 var(--t-s)/1 var(--sans);letter-spacing:-.005em;border:1px solid transparent;padding:14px 22px;min-height:44px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:10px;transition:background-color var(--fast) var(--ease),color var(--fast) var(--ease),transform var(--fast) var(--ease)}
+.btn .arr{transition:transform var(--fast) var(--ease)}
+.btn:hover .arr{transform:translateX(4px)}
+.btn:active{transform:translateY(1px)}
+.btn-primary{background:var(--action);color:var(--on-action)}
+.btn-primary:hover{background:var(--action-hover);color:var(--on-action)}
+.btn-secondary{background:none;color:var(--ink);border-color:var(--ink)}
+.btn-secondary:hover{background:var(--ink);color:var(--ground)}
+
+/* ---------- principles-style list ---------- */
+.list{list-style:none;margin:0;padding:0;counter-reset:p;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:0 40px}
+.list li{counter-increment:p;padding:22px 0 26px;border-top:1px solid var(--hair)}
+.list li::before{content:counter(p,decimal-leading-zero);font:italic 300 var(--t-l)/1 var(--serif);color:var(--ochre);display:block;margin-bottom:12px}
+.list p{margin:0;color:var(--muted)}
+
+/* ---------- tables ---------- */
+table{width:100%;border-collapse:collapse;font-size:var(--t-s)}
+th{font:600 var(--t-xs)/1.2 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--ink)}
+td{padding:14px 12px 14px 0;border-bottom:1px solid var(--hair);vertical-align:top}
+td:first-child{white-space:nowrap}
+.note{border-left:3px solid var(--ochre);padding:4px 0 4px 16px;margin:32px 0 0;color:var(--muted);font-size:var(--t-s);max-width:62ch}
+
+footer{border-top:1px solid var(--ink);padding:28px 0 48px}
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+
+/* scroll reveal: progressive enhancement */
+@supports (animation-timeline: view()){
+  .reveal{animation:rise linear both;animation-timeline:view();animation-range:entry 0% entry 35%}
+  @keyframes rise{from{opacity:0;translate:0 28px}}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+@media (max-width:760px){
+  .intro,.sh,.body{grid-template-columns:1fr}
+  .bar .home{display:none}
+  table{font-size:14px}
+  .stack thead{display:none}
+  .stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--hair)}
+  .stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6em;white-space:normal}
+  .stack td::before{content:attr(data-l);float:inline-start;width:5.5em;margin-inline-start:-6em;font:600 11px/1.6 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#install">Skip to install</a>
+
+<header class="bar">
+  <div class="wrap">
+    <a class="home" href="#top">dunk <span>/</span> brew</a>
+    <nav aria-label="Sections">
+      <a href="#install">Install</a><a href="#features">Features</a><a href="#keys">Keys</a><a href="#safety">Safety</a><a href="#source">Source</a>
+    </nav>
+    <div class="theme" role="group" aria-label="Color theme">
+      <button type="button" data-t="auto" aria-pressed="true">Auto</button><button type="button" data-t="light" aria-pressed="false">Light</button><button type="button" data-t="dark" aria-pressed="false">Dark</button>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+<div class="wrap hero">
+  <span class="label">A terminal UI for Homebrew · Rust · MIT</span>
+  <div class="intro">
+    <h1>dunk<br><em>for brew</em></h1>
+    <div class="aside">
+      <p>Formulae and casks in one list. Install, upgrade or remove with a single confirmed command.</p>
+      <div class="btns">
+        <a class="btn btn-primary" href="#install">Install with Homebrew <span class="arr" aria-hidden="true">→</span></a>
+        <a class="btn btn-secondary" href="https://github.com/lesliesrussell/dunk">View on GitHub</a>
+      </div>
+      <div class="meta">macOS · Linux<br>Prebuilt bottles: Apple Silicon, x86_64 Linux</div>
+    </div>
+  </div>
+</div>
+
+<section id="install" class="reveal">
+  <div class="wrap">
+    <div class="sh"><span class="num" aria-hidden="true">01</span><h2>Install</h2></div>
+    <div class="body">
+      <div class="side">The formula lives in a personal tap. Systems without a compatible bottle build the checksummed release source with Rust.</div>
+      <div>
+        <div class="block">
+          <div class="cap"><span class="label">Install and run</span><button class="copy" type="button" data-copy="brew install lesliesrussell/tap/dunk">Copy</button></div>
+<pre><code>brew install lesliesrussell/tap/dunk
+dunk</code></pre>
+        </div>
+        <div class="block">
+          <div class="cap"><span class="label">Update or remove</span><button class="copy" type="button" data-copy="brew update&#10;brew upgrade lesliesrussell/tap/dunk">Copy update</button></div>
+<pre><code>brew update
+brew upgrade lesliesrussell/tap/dunk
+brew uninstall dunk</code></pre>
+        </div>
+        <p class="meta">Formula: <a href="https://github.com/lesliesrussell/homebrew-tap">lesliesrussell/homebrew-tap</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="features" class="reveal">
+  <div class="wrap">
+    <div class="sh"><span class="num" aria-hidden="true">02</span><h2>What it does</h2></div>
+    <ol class="list">
+      <li><h3>One list</h3><p>Formulae and casks together, always told apart when Brew is invoked. Packages from custom taps are included.</p></li>
+      <li><h3>Three views</h3><p>All, installed or outdated. Search by name with <code>/</code>.</p></li>
+      <li><h3>Details</h3><p>Press Enter to load <code>brew info</code> and any caveats for the selected package.</p></li>
+      <li><h3>Install from a tap</h3><p>Press <code>t</code> and enter <code>owner/tap/package</code>. Choose Auto, Formula or Cask. Brew adds the tap if needed.</p></li>
+      <li><h3>Mark and upgrade</h3><p>On Installed, mark several packages with Space and upgrade them together. Marks persist across searches and tabs.</p></li>
+      <li><h3>Upgrade all</h3><p>Press <code>U</code> for <code>brew upgrade</code> under Homebrew's standard rules. Pinned packages are respected and nothing is forced.</p></li>
+      <li><h3>Remove</h3><p>Press <code>X</code> on an installed package. The exact command is shown first.</p></li>
+      <li><h3>Live output</h3><p>Brew's output streams into a pane in the UI. The most recent 1,000 lines are kept.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section id="keys" class="reveal">
+  <div class="wrap">
+    <div class="sh"><span class="num" aria-hidden="true">03</span><h2>Keys</h2></div>
+    <div class="body">
+      <div class="side">Everything is on the keyboard. Quit is disabled while a command is running.</div>
+      <div>
+        <table class="stack">
+          <thead><tr><th>Key</th><th>Action</th></tr></thead>
+          <tbody>
+          <tr><td data-l="Key"><code>j</code> / <code>k</code>, arrows</td><td data-l="Action">Select package</td></tr>
+          <tr><td data-l="Key"><code>/</code></td><td data-l="Action">Search; Enter or Escape finishes editing</td></tr>
+          <tr><td data-l="Key"><code>1</code> <code>2</code> <code>3</code></td><td data-l="Action">All / installed / outdated</td></tr>
+          <tr><td data-l="Key">Enter</td><td data-l="Action">Load package information and caveats</td></tr>
+          <tr><td data-l="Key"><code>i</code></td><td data-l="Action">Install selected package</td></tr>
+          <tr><td data-l="Key"><code>t</code></td><td data-l="Action">Install from a tap using owner/tap/package</td></tr>
+          <tr><td data-l="Key">Space</td><td data-l="Action">On Installed: mark or unmark the focused package</td></tr>
+          <tr><td data-l="Key"><code>u</code></td><td data-l="Action">On Installed: upgrade marked packages, or the focused one if none are marked</td></tr>
+          <tr><td data-l="Key"><code>U</code></td><td data-l="Action">On Installed: upgrade all installed packages</td></tr>
+          <tr><td data-l="Key"><code>X</code></td><td data-l="Action">Remove selected installed package</td></tr>
+          <tr><td data-l="Key"><code>y</code></td><td data-l="Action">Confirm the displayed Brew command</td></tr>
+          <tr><td data-l="Key"><code>r</code></td><td data-l="Action">Reload catalog and installed state</td></tr>
+          <tr><td data-l="Key"><code>q</code>, Escape, Ctrl-C</td><td data-l="Action">Quit when idle</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="safety" class="reveal">
+  <div class="wrap">
+    <div class="sh"><span class="num" aria-hidden="true">04</span><h2>Nothing runs unasked</h2></div>
+    <ol class="list">
+      <li><h3>Confirm first</h3><p>Every package change shows the exact Brew command. <code>y</code> runs it. Any other key cancels.</p></li>
+      <li><h3>One at a time</h3><p>Commands run in the background and are serialized. If a marked upgrade fails, the rest stop and installed state refreshes.</p></li>
+      <li><h3>No surprise updates</h3><p>Brew auto-update is disabled for these commands. Run <code>brew update</code> yourself when you want fresh metadata.</p></li>
+      <li><h3>Casks and passwords</h3><p>A cask that needs a password cannot prompt inside dunk. Run that command in a normal terminal.</p></li>
+    </ol>
+    <p class="note">Set <code>DUNK_BREW</code> to point dunk at a different Brew executable, including a test double.</p>
+  </div>
+</section>
+
+<section id="source" class="reveal">
+  <div class="wrap">
+    <div class="sh"><span class="num" aria-hidden="true">05</span><h2>Run from source</h2></div>
+    <div class="body">
+      <div class="side">Needs Rust and Homebrew on your PATH. Install <a href="https://github.com/casey/just">just</a> for the command interface. Native Windows is unsupported.</div>
+      <div>
+        <div class="block">
+          <div class="cap"><span class="label">From a fresh checkout</span><button class="copy" type="button" data-copy="just setup&#10;just check&#10;just e2e&#10;just run">Copy</button></div>
+<pre><code>just setup   # checks prerequisites, fetches dependencies
+just check   # formatting, Clippy, type-checking, unit tests
+just e2e     # fake-Brew PTY smoke test
+just run     # starts the interactive TUI</code></pre>
+        </div>
+        <table class="stack">
+          <thead><tr><th>Group</th><th>Commands</th></tr></thead>
+          <tbody>
+          <tr><td data-l="Group">Build</td><td data-l="Commands"><code>just build</code>, <code>just release</code>, <code>just docs</code></td></tr>
+          <tr><td data-l="Group">Install</td><td data-l="Commands"><code>just install</code>, <code>just uninstall</code></td></tr>
+          <tr><td data-l="Group">Validate</td><td data-l="Commands"><code>just ci</code> runs on macOS and Linux in GitHub Actions</td></tr>
+          </tbody>
+        </table>
+        <p class="note">The end-to-end test uses a temporary fake Brew executable and never changes installed packages.</p>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span class="meta">dunk · MIT licensed · Styled with House Style, Bible No. 00</span>
+    <span class="meta"><a href="https://github.com/lesliesrussell/dunk">Source</a> · <a href="https://github.com/lesliesrussell/dunk/releases">Releases</a> · <a href="https://github.com/lesliesrussell/homebrew-tap">Tap</a> · <a href="#top">Back to the top</a></span>
+  </div>
+</footer>
+
+<script>
+{
+  /* theme switch with view transition */
+  const root = document.documentElement;
+  const btns = [...document.querySelectorAll('.theme button')];
+  const apply = t => {
+    if (t === 'auto') root.removeAttribute('data-theme'); else root.dataset.theme = t;
+    btns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === t)));
+  };
+  let saved = 'auto';
+  try { saved = localStorage.getItem('dunk-theme') || 'auto'; } catch (e) {}
+  apply(saved);
+  btns.forEach(b => b.addEventListener('click', () => {
+    const t = b.dataset.t;
+    const run = () => apply(t);
+    if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(run); else run();
+    try { localStorage.setItem('dunk-theme', t); } catch (e) {}
+  }));
+
+  /* copy buttons */
+  document.querySelectorAll('[data-copy]').forEach(b => {
+    const label = b.textContent;
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Copied'; }
+      catch (e) { b.textContent = 'Select and copy below'; }
+      setTimeout(() => b.textContent = label, 1800);
+    });
+  });
+
+  /* nav current section */
+  const links = [...document.querySelectorAll('.bar nav a')];
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) links.forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + e.target.id));
+  }), {rootMargin: '-40% 0px -55% 0px'});
+  document.querySelectorAll('main section[id]').forEach(s => io.observe(s));
+}
+</script>
+</body>
+</html>
