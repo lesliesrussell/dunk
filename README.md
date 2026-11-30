@@ -2,6 +2,9 @@
 
 A Mason-inspired Rust terminal UI for Homebrew. Browse formulae and casks in one list, filter installed or outdated packages, search by name, inspect package details, and install, upgrade or remove packages.
 
+Website: [lesliesrussell.github.io/dunk](https://lesliesrussell.github.io/dunk/)
+<!-- dunk-0k9 -->
+
 ## Install with Homebrew
 
 ```sh
